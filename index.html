@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscador ASCOM MPF e Estrutura</title>
+
+  <!-- Importação da fonte Titillium Web do Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Reset & Base */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Titillium Web', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    /* Cabeçalho da Página */
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      color: #1a365d;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    header .subtitle {
+      font-size: 1rem;
+      color: #64748b;
+      font-weight: 400;
+    }
+
+    /* Input de Busca */
+    .search-field {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 14px 48px 14px 18px;
+      font-size: 1.05rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .search-box:focus {
+      border-color: #2b6cb0;
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.15);
+    }
+
+    .clear-button {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #64748b;
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+    }
+
+    .clear-button:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    .search-status {
+      font-size: 0.95rem;
+      color: #64748b;
+      min-height: 22px;
+      margin-bottom: 12px;
+    }
+
+    /* Container do Resultado */
+    .results-wrapper {
+      display: none;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      margin-bottom: 40px;
+    }
+
+    /* Tabela do Buscador */
+    .search-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .search-table thead tr {
+      background-color: #eef2f6;
+    }
+
+    .search-table th {
+      padding: 16px 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #334155;
+      width: 45%;
+    }
+
+    .search-table tbody tr {
+      background-color: #f8fafc;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .search-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .search-table td {
+      padding: 16px 20px;
+      font-size: 1rem;
+      color: #1e293b;
+      vertical-align: middle;
+    }
+
+    .search-table td.label {
+      font-weight: 600;
+    }
+
+    .search-table tr.group-row td {
+      background-color: #1a365d;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 12px 20px;
+    }
+
+    /* Badges e Links */
+    .badge {
+      display: inline-block;
+      background-color: #f1f5f9;
+      color: #475569;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.95rem;
+    }
+
+    .link-site {
+      color: #0f172a;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      font-weight: 600;
+    }
+
+    .link-site:hover {
+      text-decoration-style: solid;
+      color: #2b6cb0;
+    }
+
+    .no-results {
+      display: none;
+      padding: 16px;
+      text-align: center;
+      color: #64748b;
+      font-size: 1rem;
+      margin-bottom: 30px;
+    }
+
+    /* Divider e Seção Extra */
+    .divider {
+      border: 0;
+      height: 1px;
+      background: #e2e8f0;
+      margin: 30px 0;
+    }
+
+    .info-section h2 {
+      font-size: 1.45rem;
+      color: #1a365d;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    .info-section p {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    .email-link, .internal-link {
+      color: #2b6cb0;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .email-link:hover, .internal-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Tabela da Estrutura Institucional */
+    .table-structure {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      margin-bottom: 20px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .table-structure th {
+      background-color: #eef2f6;
+      color: #1a365d;
+      padding: 15px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .table-structure td {
+      padding: 15px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      vertical-align: top;
+    }
+
+    .table-structure tbody tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+
+    .table-structure p {
+      margin-bottom: 8px;
+    }
+
+    .table-structure p:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 24px 12px;
+      }
+
+      .search-table th,
+      .search-table td {
+        padding: 12px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <header>
+      <h1>Agregador de Contatos - ASCOM / MPF</h1>
+      <p class="subtitle">Filtre rapidamente as informações de contato por estado ou unidade.</p>
+    </header>
+
+    <div class="search-field">
+      <label class="search-label" for="searchInput">Busca</label>
+      <input
+        type="text"
+        id="searchInput"
+        class="search-box"
+        placeholder="Digite a UF (ex: PA, SP, RJ), unidade, telefone ou e-mail..."
+        autocomplete="off"
+        aria-describedby="searchStatus"
+      >
+      <button type="button" id="clearButton" class="clear-button" aria-label="Limpar busca" title="Limpar busca">&times;</button>
+    </div>
+
+    <p id="searchStatus" class="search-status" role="status" aria-live="polite"></p>
+
+    <div id="resultsWrapper" class="results-wrapper">
+      <table class="search-table">
+        <thead>
+          <tr>
+            <th scope="col">Canal / Meio</th>
+            <th scope="col">Informação de Contato</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <div id="noResults" class="no-results">
+      Nenhum registro encontrado para o termo digitado.
+    </div>
+
+    <hr class="divider">
+
+    <div class="info-section">
+      <h2><strong>Secretaria de Comunicação Social</strong></h2>
+      <p>
+        <strong>Procuradoria-Geral da República</strong><br>
+        (61) 3105-6408 / 3105-6412<br>
+        (61) 99298-4787<br>
+        <strong><a class="email-link" href="mailto:pgr-imprensa@mpf.mp.br?subject=Atendimento%20imprensa%20-%20Contato%20via%20site">pgr-imprensa@mpf.mp.br</a></strong>
+      </p>
+
+      <p>
+        Para demais unidades, acesse a lista:<br>
+        <strong><a class="internal-link" href="../../../resolveuid/2b4b9f9cc9724ee9b76c0a54fd6327f3" data-linktype="internal" data-val="2b4b9f9cc9724ee9b76c0a54fd6327f3">Assessorias de comunicação dos estados</a></strong>
+      </p>
+
+      <table class="table-structure">
+        <caption class="sr-only" style="position:absolute;left:-9999px;">Estrutura de assessoria de comunicação do MPF</caption>
+        <thead>
+          <tr>
+            <th colspan="3" style="text-align: center;">
+              <p><strong>ESTRUTURA DE ASSESSORIA DE COMUNICAÇÃO DO MPF</strong></p>
+            </th>
+          </tr>
+          <tr>
+            <th scope="col" style="width: 20%;">Unidade de comunicação</th>
+            <th scope="col" style="width: 25%;">Unidade do MPF</th>
+            <th scope="col" style="width: 55%;">Atribuição</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Secretaria de Comunicação</td>
+            <td>Procuradoria-Geral da República</td>
+            <td>Atua em processos que estão tramitando nos Tribunais Superiores (STF, STJ e TSE).</td>
+          </tr>
+          <tr>
+            <td>Assessoria de comunicação</td>
+            <td>
+              <p>Procuradoria Regional da República</p>
+              <p>São seis:<br> • PRR1 (Brasília)<br> • PRR2 (Rio de Janeiro)<br> • PRR3 (São Paulo)<br> • PRR4 (Porto Alegre)<br> • PRR5 (Recife)<br> • PRR6 (Minas Gerais)</p>
+            </td>
+            <td>
+              <p>Atua em processos que estão tramitando nos Tribunais Regionais Federais.</p>
+              <p>Também atua em processos que estão tramitando nos Tribunais Regionais Eleitorais das unidades da federação onde estão sediadas:<br><br> • PRR1 (Distrito Federal)<br> • PRR2 (Rio de Janeiro)<br> • PRR3 (São Paulo)<br> • PRR4 (Rio Grande do Sul)<br> • PRR5 (Pernambuco)<br> • PRR6 (Minas Gerais)</p>
+            </td>
+          </tr>
+          <tr>
+            <td>Assessoria de comunicação</td>
+            <td>
+              <p>Procuradoria da República</p>
+              <p>São 27, uma em cada unidade da federação</p>
+            </td>
+            <td>
+              <p>Atua em processos que estão tramitando na Justiça Federal da sua respectiva unidade da federação.</p>
+              <p>Também atua em processos que estão tramitando nos Tribunais Regionais Eleitorais da sua respectiva unidade da federação (com exceção dos cinco listados na linha acima).</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Base de dados das ASCOMs: PGR + 27 Estados + 6 Regionais
+    const bancoDadosAscom = [
+      {
+        uf: "PGR",
+        nome: "PGR - Secretaria de Comunicação Social",
+        chavesBusca: ["pgr", "procuradoria-geral da republica", "procuradoria geral da republica", "secom", "secretaria de comunicacao", "pgr-imprensa@mpf.mp.br", "(61) 3105-6408", "(61) 3105-6412", "(61) 99298-4787"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PGR</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(61) 3105-6408 / 3105-6412</span>` },
+          { canal: "Plantão Imprensa", valorHtml: `<span class="badge">(61) 99298-4787</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">pgr-imprensa@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://www.mpf.mp.br" target="_blank" rel="noopener" class="link-site">mpf.mp.br</a>` }
+        ]
+      },
+      {
+        uf: "AC",
+        nome: "PR/AC - Acre",
+        chavesBusca: ["ac", "acre", "prac", "prac-ascom@mpf.mp.br", "(68) 3214-1430", "pr/ac"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/AC</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(68) 3214-1430</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prac-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ac" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ac</a>` }
+        ]
+      },
+      {
+        uf: "AL",
+        nome: "PR/AL - Alagoas",
+        chavesBusca: ["al", "alagoas", "pral", "pral-ascom@mpf.mp.br", "(82) 2121-1485", "pr/al"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/AL</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(82) 2121-1485</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">pral-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/al" target="_blank" rel="noopener" class="link-site">mpf.mp.br/al</a>` }
+        ]
+      },
+      {
+        uf: "AM",
+        nome: "PR/AM - Amazonas",
+        chavesBusca: ["am", "amazonas", "pram", "pram-ascom@mpf.mp.br", "(92) 2129-4734", "pr/am"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/AM</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(92) 2129-4734</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">pram-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/am" target="_blank" rel="noopener" class="link-site">mpf.mp.br/am</a>` }
+        ]
+      },
+      {
+        uf: "AP",
+        nome: "PR/AP - Amapá",
+        chavesBusca: ["ap", "amapá", "amapa", "prap", "prap-ascom@mpf.mp.br", "(96) 3213-7895", "pr/ap"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/AP</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(96) 3213-7895</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prap-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ap" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ap</a>` }
+        ]
+      },
+      {
+        uf: "BA",
+        nome: "PR/BA - Bahia",
+        chavesBusca: ["ba", "bahia", "prba", "prba-ascom@mpf.mp.br", "(71) 3617-2295", "pr/ba"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/BA</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(71) 3617-2295</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prba-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ba" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ba</a>` }
+        ]
+      },
+      {
+        uf: "CE",
+        nome: "PR/CE - Ceará",
+        chavesBusca: ["ce", "ceará", "ceara", "prce", "prce-ascom@mpf.mp.br", "(85) 3266-7457", "pr/ce"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/CE</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(85) 3266-7457</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prce-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ce" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ce</a>` }
+        ]
+      },
+      {
+        uf: "DF",
+        nome: "PR/DF - Distrito Federal",
+        chavesBusca: ["df", "distrito federal", "brasília", "brasilia", "prdf", "prdf-ascom@mpf.mp.br", "(61) 3313-5460", "pr/df"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/DF</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(61) 3313-5460</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prdf-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/df" target="_blank" rel="noopener" class="link-site">mpf.mp.br/df</a>` }
+        ]
+      },
+      {
+        uf: "ES",
+        nome: "PR/ES - Espírito Santo",
+        chavesBusca: ["es", "espírito santo", "espirito santo", "pres", "pres-ascom@mpf.mp.br", "(27) 3211-6444", "pr/es"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/ES</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(27) 3211-6444</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">pres-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/es" target="_blank" rel="noopener" class="link-site">mpf.mp.br/es</a>` }
+        ]
+      },
+      {
+        uf: "GO",
+        nome: "PR/GO - Goiás",
+        chavesBusca: ["go", "goiás", "goias", "prgo", "prgo-ascom@mpf.mp.br", "(62) 3243-5454", "pr/go"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/GO</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(62) 3243-5454</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prgo-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/go" target="_blank" rel="noopener" class="link-site">mpf.mp.br/go</a>` }
+        ]
+      },
+      {
+        uf: "MA",
+        nome: "PR/MA - Maranhão",
+        chavesBusca: ["ma", "maranhão", "maranhao", "prma", "prma-ascom@mpf.mp.br", "(98) 3213-7137", "pr/ma"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/MA</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(98) 3213-7137</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prma-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ma" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ma</a>` }
+        ]
+      },
+      {
+        uf: "MG",
+        nome: "PR/MG - Minas Gerais",
+        chavesBusca: ["mg", "minas gerais", "minas", "prmg", "prmg-imprensa@mpf.mp.br", "(31) 2123-9008", "pr/mg"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/MG</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(31) 2123-9008</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prmg-imprensa@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/mg" target="_blank" rel="noopener" class="link-site">mpf.mp.br/mg</a>` }
+        ]
+      },
+      {
+        uf: "MS",
+        nome: "PR/MS - Mato Grosso do Sul",
+        chavesBusca: ["ms", "mato grosso do sul", "prms", "prms-ascom@mpf.mp.br", "(67) 3312-7283", "pr/ms"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/MS</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(67) 3312-7283</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prms-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ms" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ms</a>` }
+        ]
+      },
+      {
+        uf: "MT",
+        nome: "PR/MT - Mato Grosso",
+        chavesBusca: ["mt", "mato grosso", "prmt", "prmt-ascom@mpf.mp.br", "(65) 3612-3155", "pr/mt"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/MT</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(65) 3612-3155</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prmt-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/mt" target="_blank" rel="noopener" class="link-site">mpf.mp.br/mt</a>` }
+        ]
+      },
+      {
+        uf: "PA",
+        nome: "PR/PA - Pará",
+        chavesBusca: ["pa", "pará", "para", "prpa", "prpa-ascom@mpf.mp.br", "(91) 3299-0212", "(91) 3299-0148", "(91) 98402-2708", "pr/pa"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/PA</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(91) 3299-0212 / 0148</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prpa-ascom@mpf.mp.br</span>` },
+          { canal: "Plantão Imprensa", valorHtml: `<span class="badge">(91) 98402-2708</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/pa" target="_blank" rel="noopener" class="link-site">mpf.mp.br/pa</a>` }
+        ]
+      },
+      {
+        uf: "PB",
+        nome: "PR/PB - Paraíba",
+        chavesBusca: ["pb", "paraíba", "paraiba", "prpb", "prpb-ascom@mpf.mp.br", "(83) 3044-6281", "pr/pb"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/PB</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(83) 3044-6281</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prpb-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/pb" target="_blank" rel="noopener" class="link-site">mpf.mp.br/pb</a>` }
+        ]
+      },
+      {
+        uf: "PE",
+        nome: "PR/PE - Pernambuco",
+        chavesBusca: ["pe", "pernambuco", "prpe", "prpe-ascom@mpf.mp.br", "(81) 2125-7300", "(81) 2125-7348", "pr/pe"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/PE</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(81) 2125-7300 / 7348</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prpe-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/pe" target="_blank" rel="noopener" class="link-site">mpf.mp.br/pe</a>` }
+        ]
+      },
+      {
+        uf: "PI",
+        nome: "PR/PI - Piauí",
+        chavesBusca: ["pi", "piauí", "piaui", "prpi", "prpi-ascom@mpf.mp.br", "(86) 3214-5987", "pr/pi"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/PI</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(86) 3214-5987</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prpi-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/pi" target="_blank" rel="noopener" class="link-site">mpf.mp.br/pi</a>` }
+        ]
+      },
+      {
+        uf: "PR",
+        nome: "PR/PR - Paraná",
+        chavesBusca: ["pr", "paraná", "parana", "prpr", "prpr-ascom@mpf.mp.br", "(41) 3219-8843", "pr/pr"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/PR</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(41) 3219-8843</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prpr-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/pr" target="_blank" rel="noopener" class="link-site">mpf.mp.br/pr</a>` }
+        ]
+      },
+      {
+        uf: "RJ",
+        nome: "PR/RJ - Rio de Janeiro",
+        chavesBusca: ["rj", "rio de janeiro", "prrj", "prrj-ascom@mpf.mp.br", "(21) 3971-9570", "pr/rj"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/RJ</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(21) 3971-9570</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prrj-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/rj" target="_blank" rel="noopener" class="link-site">mpf.mp.br/rj</a>` }
+        ]
+      },
+      {
+        uf: "RN",
+        nome: "PR/RN - Rio Grande do Norte",
+        chavesBusca: ["rn", "rio grande do norte", "prrn", "prrn-ascom@mpf.mp.br", "(84) 3232-3801", "pr/rn"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/RN</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(84) 3232-3801</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prrn-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/rn" target="_blank" rel="noopener" class="link-site">mpf.mp.br/rn</a>` }
+        ]
+      },
+      {
+        uf: "RO",
+        nome: "PR/RO - Rondônia",
+        chavesBusca: ["ro", "rondônia", "rondonia", "prro", "prro-ascom@mpf.mp.br", "(69) 3216-0586", "pr/ro"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/RO</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(69) 3216-0586</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prro-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/ro" target="_blank" rel="noopener" class="link-site">mpf.mp.br/ro</a>` }
+        ]
+      },
+      {
+        uf: "RR",
+        nome: "PR/RR - Roraima",
+        chavesBusca: ["rr", "roraima", "prrr", "prrr-ascom@mpf.mp.br", "(95) 3198-2045", "(95) 3198-2034", "pr/rr"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/RR</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(95) 3198-2045 / 2034</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prrr-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/rr" target="_blank" rel="noopener" class="link-site">mpf.mp.br/rr</a>` }
+        ]
+      },
+      {
+        uf: "RS",
+        nome: "PR/RS - Rio Grande do Sul",
+        chavesBusca: ["rs", "rio grande do sul", "porto alegre", "prrs", "prrs-ascom@mpf.mp.br", "(51) 3284-7200", "pr/rs"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/RS</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(51) 3284-7200</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prrs-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/rs" target="_blank" rel="noopener" class="link-site">mpf.mp.br/rs</a>` }
+        ]
+      },
+      {
+        uf: "SC",
+        nome: "PR/SC - Santa Catarina",
+        chavesBusca: ["sc", "santa catarina", "prsc", "prsc-ascom@mpf.mp.br", "(48) 2107-2466", "pr/sc"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/SC</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(48) 2107-2466</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prsc-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/sc" target="_blank" rel="noopener" class="link-site">mpf.mp.br/sc</a>` }
+        ]
+      },
+      {
+        uf: "SE",
+        nome: "PR/SE - Sergipe",
+        chavesBusca: ["se", "sergipe", "prse", "prse-ascom@mpf.mp.br", "(79) 3301-3837", "pr/se"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/SE</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(79) 3301-3837</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prse-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/se" target="_blank" rel="noopener" class="link-site">mpf.mp.br/se</a>` }
+        ]
+      },
+      {
+        uf: "SP",
+        nome: "PR/SP - São Paulo",
+        chavesBusca: ["sp", "são paulo", "sao paulo", "prsp", "prsp-ascom@mpf.mp.br", "(11) 3269-5469", "pr/sp"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/SP</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(11) 3269-5469</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prsp-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/sp" target="_blank" rel="noopener" class="link-site">mpf.mp.br/sp</a>` }
+        ]
+      },
+      {
+        uf: "TO",
+        nome: "PR/TO - Tocantins",
+        chavesBusca: ["to", "tocantins", "prto", "prto-ascom@mpf.mp.br", "(63) 3219-7238", "pr/to"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PR/TO</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(63) 3219-7238</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prto-ascom@mpf.mp.br</span>` },
+          { canal: "Site da Unidade", valorHtml: `<a href="https://mpf.mp.br/to" target="_blank" rel="noopener" class="link-site">mpf.mp.br/to</a>` }
+        ]
+      },
+      // Procuradorias Regionais da República (PRRs)
+      {
+        uf: "PRR1",
+        nome: "PRR 1ª Região - Brasília",
+        chavesBusca: ["prr1", "prr 1", "1a regiao", "1ª região", "primeira regiao", "brasília", "brasilia", "prr1-ascom@mpf.mp.br", "(61) 3317-4864"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 1ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(61) 3317-4864</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr1-ascom@mpf.mp.br</span>` }
+        ]
+      },
+      {
+        uf: "PRR2",
+        nome: "PRR 2ª Região - Rio de Janeiro",
+        chavesBusca: ["prr2", "prr 2", "2a regiao", "2ª região", "segunda regiao", "rio de janeiro", "prr2-ascom@mpf.mp.br", "(21) 3554-9003"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 2ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(21) 3554-9003</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr2-ascom@mpf.mp.br</span>` }
+        ]
+      },
+      {
+        uf: "PRR3",
+        nome: "PRR 3ª Região - São Paulo",
+        chavesBusca: ["prr3", "prr 3", "3a regiao", "3ª região", "terceira regiao", "são paulo", "sao paulo", "prr3-ascom@mpf.mp.br", "(11) 2192-8620"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 3ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(11) 2192-8620</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr3-ascom@mpf.mp.br</span>` }
+        ]
+      },
+      {
+        uf: "PRR4",
+        nome: "PRR 4ª Região - Porto Alegre",
+        chavesBusca: ["prr4", "prr 4", "4a regiao", "4ª região", "quarta regiao", "porto alegre", "prr4-ascom@mpf.mp.br", "(51) 3216-2016"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 4ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(51) 3216-2016</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr4-ascom@mpf.mp.br</span>` }
+        ]
+      },
+      {
+        uf: "PRR5",
+        nome: "PRR 5ª Região - Recife",
+        chavesBusca: ["prr5", "prr 5", "5a regiao", "5ª região", "quinta regiao", "recife", "prr5-ascom@mpf.mp.br", "(81) 2121-9966"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 5ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(81) 2121-9966</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr5-ascom@mpf.mp.br</span>` }
+        ]
+      },
+      {
+        uf: "PRR6",
+        nome: "PRR 6ª Região - Minas Gerais",
+        chavesBusca: ["prr6", "prr 6", "6a regiao", "6ª região", "sexta regiao", "minas gerais", "belo horizonte", "prr6-imprensa@mpf.mp.br", "(31) 2123-9202"],
+        dados: [
+          { canal: "Unidade / Região", valorHtml: `<span class="badge">PRR 6ª Região</span>` },
+          { canal: "Telefone", valorHtml: `<span class="badge">(31) 2123-9202</span>` },
+          { canal: "E-mail (Dias Úteis)", valorHtml: `<span class="badge">prr6-imprensa@mpf.mp.br</span>` }
+        ]
+      }
+    ];
+
+    const searchInput = document.getElementById('searchInput');
+    const clearButton = document.getElementById('clearButton');
+    const searchStatus = document.getElementById('searchStatus');
+    const resultsWrapper = document.getElementById('resultsWrapper');
+    const tableBody = document.getElementById('tableBody');
+    const noResults = document.getElementById('noResults');
+
+    // Remove acentos, normaliza espaços e caixa para que "sao paulo", "São Paulo" e "SP" funcionem
+    const normalizar = (texto) => String(texto)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const somenteDigitos = (texto) => String(texto).replace(/\D/g, '');
+
+    const escaparHtml = (texto) => String(texto).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+
+    const escaparRegex = (texto) => String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const indiceBusca = bancoDadosAscom.map((item, ordem) => ({
+      item,
+      ordem,
+      chaves: item.chavesBusca.map(normalizar),
+      telefones: item.chavesBusca.map(somenteDigitos).filter((d) => d.length >= 8)
+    }));
+
+    // 3 = termo idêntico à chave, 2 = chave começa com o termo, 1 = termo inicia uma palavra da chave
+    function pontuar(registro, consulta) {
+      const digitos = somenteDigitos(consulta);
+      if (digitos.length >= 4 && registro.telefones.some((tel) => tel.includes(digitos))) {
+        return 3;
+      }
+
+      const inicioPalavra = new RegExp('(^|[^a-z0-9])' + escaparRegex(consulta));
+      let melhor = 0;
+
+      for (const chave of registro.chaves) {
+        if (chave === consulta) return 3;
+        if (chave.startsWith(consulta)) {
+          melhor = Math.max(melhor, 2);
+        } else if (inicioPalavra.test(chave)) {
+          melhor = Math.max(melhor, 1);
+        }
+      }
+
+      return melhor;
+    }
+
+    function buscar(consulta) {
+      const encontrados = indiceBusca
+        .map((registro) => ({ registro, pontos: pontuar(registro, consulta) }))
+        .filter((resultado) => resultado.pontos > 0)
+        .sort((a, b) => b.pontos - a.pontos || a.registro.ordem - b.registro.ordem);
+
+      // Com correspondência exata (ex.: "SP", telefone completo) só as exatas interessam
+      const melhorPontuacao = encontrados.length ? encontrados[0].pontos : 0;
+      const relevantes = melhorPontuacao === 3
+        ? encontrados.filter((resultado) => resultado.pontos === 3)
+        : encontrados;
+
+      return relevantes.map((resultado) => resultado.registro.item);
+    }
+
+    function renderizar(resultados, mostrarTitulo) {
+      tableBody.innerHTML = resultados.map((item) => {
+        const titulo = mostrarTitulo
+          ? `<tr class="group-row"><td colspan="2">${escaparHtml(item.nome)}</td></tr>`
+          : '';
+
+        const linhas = item.dados.map((linha) => `
+          <tr>
+            <td class="label">${escaparHtml(linha.canal)}</td>
+            <td>${linha.valorHtml}</td>
+          </tr>
+        `).join('');
+
+        return titulo + linhas;
+      }).join('');
+    }
+
+    function limparResultados() {
+      resultsWrapper.style.display = 'none';
+      noResults.style.display = 'none';
+      tableBody.innerHTML = '';
+      searchStatus.textContent = '';
+    }
+
+    function atualizarBusca() {
+      const termoDigitado = searchInput.value.trim();
+      const consulta = normalizar(termoDigitado);
+
+      clearButton.style.display = termoDigitado ? 'block' : 'none';
+
+      if (consulta === '') {
+        limparResultados();
+        return;
+      }
+
+      const resultados = buscar(consulta);
+
+      if (resultados.length === 0) {
+        tableBody.innerHTML = '';
+        resultsWrapper.style.display = 'none';
+        noResults.textContent = `Nenhum registro encontrado para "${termoDigitado}".`;
+        noResults.style.display = 'block';
+        searchStatus.textContent = 'Nenhum resultado.';
+        return;
+      }
+
+      renderizar(resultados, resultados.length > 1);
+      resultsWrapper.style.display = 'block';
+      noResults.style.display = 'none';
+      searchStatus.textContent = resultados.length === 1
+        ? `1 unidade encontrada: ${resultados[0].nome}.`
+        : `${resultados.length} unidades encontradas.`;
+    }
+
+    searchInput.addEventListener('input', atualizarBusca);
+
+    searchInput.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape') {
+        searchInput.value = '';
+        atualizarBusca();
+      }
+    });
+
+    clearButton.addEventListener('click', () => {
+      searchInput.value = '';
+      searchInput.focus();
+      atualizarBusca();
+    });
+
+    // Mantém o estado correto quando o navegador restaura o valor do campo
+    atualizarBusca();
+  </script>
+
+</body>
+</html>
